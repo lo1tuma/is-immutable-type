@@ -15,6 +15,8 @@ type Expanded = Expanding<string>;
 type Key = "a" | "b";
 type ImmutableRecord = Readonly<Record<Key, string>>;
 type DeepRecord = Readonly<Record<Key, ReadonlyArray<string>>>;
+type PickMutable = Pick<{ a: string }, "a">;
+type PickReadonly = Pick<{ readonly b: string }, "b">;
 type Conditional<T> = T extends string ? ReadonlyArray<string> : { value: string };
 type ImmutableConditional<T> = T extends string ? string : number;
 type RecursiveConditional<T> = T extends string ? RecursiveConditional<T> : ReadonlyArray<string>;
@@ -53,6 +55,8 @@ export declare const cases: readonly [
   Key,
   ImmutableRecord,
   DeepRecord,
+  PickMutable,
+  PickReadonly,
   DefaultOverride,
   CustomOverride,
   Tuple,

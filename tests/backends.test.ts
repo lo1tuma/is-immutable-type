@@ -100,11 +100,13 @@ describe.each(["classic", "native"])("%s checker", (backend) => {
   });
 
   describe.each([
-    ["ImmutableRecord", "DeepRecord"],
-    ["DeepRecord", "ImmutableRecord"],
-    ["ShallowContainer", "ShallowLink"],
-    ["ShallowLink", "ShallowContainer"],
-  ])("querying %s before %s", (first, second) => {
+    ["ImmutableRecord", "DeepRecord", Immutability.Immutable, Immutability.ReadonlyDeep],
+    ["DeepRecord", "ImmutableRecord", Immutability.ReadonlyDeep, Immutability.Immutable],
+    ["ShallowContainer", "ShallowLink", Immutability.ReadonlyShallow, Immutability.ReadonlyShallow],
+    ["ShallowLink", "ShallowContainer", Immutability.ReadonlyShallow, Immutability.ReadonlyShallow],
+    ["PickMutable", "PickReadonly", Immutability.Mutable, Immutability.Immutable],
+    ["PickReadonly", "PickMutable", Immutability.Immutable, Immutability.Mutable],
+  ] as const)("querying %s before %s", (first, second, firstImmutability, secondImmutability) => {
     let orderedEnvironment: ReturnType<typeof createProgram>;
     beforeEach(() => {
       orderedEnvironment = createProgram(backend);
@@ -113,15 +115,12 @@ describe.each(["classic", "native"])("%s checker", (backend) => {
     it.each([true, false, "custom"] as const)("keeps completed results independent with cache %s", (cacheMode) => {
       const { program, declarations, checker } = orderedEnvironment;
       const cache: boolean | ImmutabilityCache = cacheMode === "custom" ? new WeakMap() : cacheMode;
-      for (const name of [first, second]) {
+      for (const [name, expected] of [
+        [first, firstImmutability],
+        [second, secondImmutability],
+      ] as const) {
         const node = declarations.get(name)!.type;
         for (const input of [checker.getTypeFromTypeNode(node), node]) {
-          const expected =
-            name === "ImmutableRecord"
-              ? Immutability.Immutable
-              : name === "DeepRecord"
-                ? Immutability.ReadonlyDeep
-                : Immutability.ReadonlyShallow;
           expect(getTypeImmutability(program, input, getDefaultOverrides(), cache)).toBe(expected);
         }
       }
